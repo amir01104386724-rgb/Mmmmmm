@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Slime Store — المحفظة الزجاجية</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #060913;
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 12px;
+      direction: rtl;
+    }
+    .stage {
+      position: relative;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 16px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: radial-gradient(circle at top right, #2e1065 0%, #0f172a 54%, #070a16 100%);
+      border: 1px solid rgba(244, 114, 182, 0.34);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.58), 0 0 30px rgba(168, 85, 247, 0.24);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(44px);
+      opacity: 0.46;
+      pointer-events: none;
+    }
+    .orb-1 { width: 175px; height: 175px; background: #ec4899; top: -50px; right: -40px; }
+    .orb-2 { width: 165px; height: 165px; background: #38bdf8; bottom: -45px; left: -35px; }
+    .app { position: relative; z-index: 2; }
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(18px);
+      margin-bottom: 11px;
+    }
+    .avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 30% 25%, #6d28d9, #1e1b4b);
+      border: 1.5px solid rgba(244, 114, 182, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .bubble {
+      flex: 1;
+      padding: 8px 11px;
+      border-radius: 14px;
+      background: rgba(9, 13, 28, 0.56);
+      border: 1px solid rgba(244, 114, 182, 0.32);
+    }
+    .hero-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f9a8d4;
+      display: block;
+    }
+    .hero-text {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.9);
+      margin-top: 3px;
+      display: block;
+      line-height: 1.45;
+    }
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(18px);
+      margin-bottom: 11px;
+    }
+    .wallet-bar.glow {
+      border-color: rgba(74, 222, 128, 0.9);
+      box-shadow: 0 0 26px rgba(74, 222, 128, 0.4);
+    }
+    .bal-label { font-size: 11px; color: rgba(255, 255, 255, 0.74); display: block; }
+    .bal-value { font-size: 21px; font-weight: 800; direction: ltr; display: inline-block; margin-top: 2px; }
+    .eye-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 11px;
+    }
+    .tab-btn {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.8);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      border-color: transparent;
+    }
+    .card {
+      padding: 15px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(18px);
+    }
+    .chips { display: flex; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      background: rgba(236, 72, 153, 0.14);
+      color: #fbcfe8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .field {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(8, 12, 26, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 10px;
+    }
+    .field label { font-size: 12px; color: rgba(255, 255, 255, 0.84); display: block; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+    .info-box {
+      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(196, 181, 253, 0.3);
+      margin-bottom: 11px;
+      line-height: 1.6;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-ghost {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(103, 232, 249, 0.4);
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      border: 1px solid rgba(103, 232, 249, 0.42);
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .status-box.ok { border-color: rgba(74, 222, 128, 0.65); background: rgba(22, 163, 74, 0.24); }
+    .status-box.warn { border-color: rgba(250, 204, 21, 0.65); background: rgba(113, 63, 18, 0.3); }
+    .status-box.err { border-color: rgba(248, 113, 113, 0.65); background: rgba(153, 27, 27, 0.3); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="app">
+      <div class="hero">
+        <div class="avatar">
+          <svg width="46" height="46" viewBox="0 0 100 100" fill="none">
+            <path d="M18 52C18 24 34 12 50 12C66 12 82 24 82 52L86 80H14L18 52Z" fill="#f472b6"/>
+            <circle cx="50" cy="52" r="26" fill="#fde6d8"/>
+            <path d="M24 46C28 24 44 18 50 18C56 18 72 24 76 46C68 34 60 30 50 38C40 30 32 34 24 46Z" fill="#ec4899"/>
+            <ellipse cx="40" cy="53" rx="4.5" ry="6" fill="#1e1b4b"/>
+            <ellipse cx="60" cy="53" rx="4.5" ry="6" fill="#1e1b4b"/>
+            <circle cx="38.5" cy="50.5" r="1.8" fill="#fff"/>
+            <circle cx="58.5" cy="50.5" r="1.8" fill="#fff"/>
+            <ellipse cx="50" cy="67" rx="4" ry="2.5" fill="#e11d48"/>
+          </svg>
+        </div>
+        <div class="bubble">
+          <span class="hero-title">يوكي — مساعدة Slime Store</span>
+          <span class="hero-text" id="speech">كل عملية شحن بتتأكد وتُضاف مرة واحدة فقط، والشحن بدون أي خصم.</span>
+        </div>
+      </div>
+
+      <div class="wallet-bar" id="wallet-bar">
+        <div>
+          <span class="bal-label" id="sync-label">رصيدك الحالي</span>
+          <span class="bal-value" id="bal-val">•••••</span>
+        </div>
+        <button type="button" class="eye-btn" id="eye-btn" title="إظهار أو إخفاء الرصيد">👁️</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tab-pay">⚡ شحن الرصيد</button>
+        <button type="button" class="tab-btn" id="tab-tr">🚀 تحويل ($0.03)</button>
+      </div>
+
+      <div class="card" id="pay-card">
+        <div class="chips">
+          <button type="button" class="chip" data-egp="25">25 ج.م</button>
+          <button type="button" class="chip" data-egp="50">50 ج.م</button>
+          <button type="button" class="chip" data-egp="100">100 ج.م</button>
+          <button type="button" class="chip" data-egp="200">200 ج.م</button>
+        </div>
+        <div class="field">
+          <label for="egp-input">المبلغ المحوّل (بالجنيه المصري ج.م)</label>
+          <input type="number" id="egp-input" min="1" step="0.5" placeholder="مثال: 50">
+        </div>
+        <div class="field">
+          <label for="phone-input">رقم المحفظة المُحوَّل منه</label>
+          <input type="tel" id="phone-input" placeholder="010xxxxxxxx">
+        </div>
+        <div class="info-box" id="egp-calc">سعر الحساب: <b>1 جنيه = $0.02</b> — بدون أي خصم على الشحن.</div>
+        <button type="button" class="btn" id="send-pay-btn">إرسال استلام المبلغ</button>
+        <button type="button" class="btn-ghost" id="manual-check-btn">تحقق من وصول الرصيد الآن</button>
+        <div class="status-box" id="status-box">جاهز للتحقق من الرصيد والتحويلات.</div>
+      </div>
+
+      <div class="card" id="tr-card" style="display:none;">
+        <div class="field">
+          <label for="to-input">آيدي المستلم (Telegram User ID)</label>
+          <input type="number" id="to-input" placeholder="123456789">
+        </div>
+        <div class="field">
+          <label for="usd-input">المبلغ بالدولار ($)</label>
+          <input type="number" id="usd-input" min="0.01" step="0.01" placeholder="1.00">
+        </div>
+        <div class="info-box" id="tr-calc">عمولة التحويل فقط: <b>$0.03</b> (3 سنت).</div>
+        <button type="button" class="btn" id="send-tr-btn">تأكيد التحويل</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_SERVER_URL = "https://your-server-link.com";const SECRET_KEY = "SLIME_SECRET_2026_ULTRA_KEY";
+    const EGP_TO_USD = 0.02;
+    const TRANSFER_FEE_USD = 0.03;
+    const POLL_MS = 3500;
+
+    let balance = 0;
+    let showBal = false;
+    let polling = false;
+    let submitting = false;
+    let activePendingTx = null;
+
+    const tg = window.Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
+
+    function apiBase() {
+      const cleaned = BASE_SERVER_URL.trim().replace(/\/+$/, "");
+      return !cleaned || cleaned.includes("your-server-link.com") ? window.location.origin : cleaned;
+    }
+
+    function userId() {
+      const q = new URLSearchParams(window.location.search).get("user_id");
+      const fromTg = tg?.initDataUnsafe?.user?.id;
+      return parseInt(q || fromTg || "0", 10);
+    }
+
+    function claimedKey(uid) {
+      return `slime_claimed_txs_${uid}`;
+    }
+
+    function getClaimed(uid) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(claimedKey(uid)) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function markClaimedOnce(uid, txId) {
+      const id = String(txId || "");
+      if (!id) return false;
+      const list = getClaimed(uid);
+      if (list.includes(id)) return false;
+      list.push(id);
+      localStorage.setItem(claimedKey(uid), JSON.stringify(list.slice(-100)));
+      return true;
+    }
+
+    function canonicalJson(obj) {
+      return "{" + Object.keys(obj).sort().map(k => {
+        const v = typeof obj[k] === "number" ? Number(obj[k].toFixed(2)) : obj[k];
+        return `${JSON.stringify(k)}:${JSON.stringify(v)}`;
+      }).join(",") + "}";
+    }
+
+    async function hmacSha256(text) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(SECRET_KEY),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const buf = await crypto.subtle.sign("HMAC", key, enc.encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function setStatus(text, kind = "", speech = "") {
+      const box = document.getElementById("status-box");
+      box.className = "status-box" + (kind ? ` ${kind}` : "");
+      box.innerText = text;
+      if (speech) document.getElementById("speech").innerText = speech;
+    }
+
+    function renderBal(glow = false) {
+      document.getElementById("bal-val").innerText = showBal ? `$${Number(balance).toFixed(2)}` : "•••••";
+      if (glow) {
+        const bar = document.getElementById("wallet-bar");
+        bar.classList.add("glow");
+        setTimeout(() => bar.classList.remove("glow"), 2400);
+      }
+    }
+
+    function setPayButtonLock(locked) {
+      const btn = document.getElementById("send-pay-btn");
+      btn.disabled = locked;
+      btn.innerText = locked ? "طلبك قيد الفحص (ممنوع التكرار)" : "إرسال استلام المبلغ";
+    }
+
+    function updateCalc() {
+      const egp = parseFloat(document.getElementById("egp-input").value) || 0;
+      document.getElementById("egp-calc").innerHTML = egp > 0
+        ? `المبلغ: <b>${egp} ج.م</b> = <b>$${(egp * EGP_TO_USD).toFixed(2)}</b> كاملة (بدون أي خصم).`
+        : `سعر الحساب: <b>1 جنيه = $0.02</b> — بدون أي خصم على الشحن.`;
+    }
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("egp-input").value = btn.dataset.egp;
+        updateCalc();
+      });
+    });
+    document.getElementById("egp-input").addEventListener("input", updateCalc);
+
+    document.getElementById("usd-input").addEventListener("input", e => {
+      const amt = parseFloat(e.target.value) || 0;
+      document.getElementById("tr-calc").innerHTML = amt > 0
+        ? `يصل للمستلم: <b>$${amt.toFixed(2)}</b> | العمولة: <b>$0.03</b> | المخصوم: <b>$${(amt + TRANSFER_FEE_USD).toFixed(2)}</b>`
+        : `عمولة التحويل فقط: <b>$0.03</b> (3 سنت).`;
+    });
+
+    document.getElementById("tab-pay").addEventListener("click", () => {
+      document.getElementById("tab-pay").classList.add("active");
+      document.getElementById("tab-tr").classList.remove("active");
+      document.getElementById("pay-card").style.display = "block";
+      document.getElementById("tr-card").style.display = "none";
+    });
+    document.getElementById("tab-tr").addEventListener("click", () => {
+      document.getElementById("tab-tr").classList.add("active");
+      document.getElementById("tab-pay").classList.remove("active");
+      document.getElementById("tr-card").style.display = "block";
+      document.getElementById("pay-card").style.display = "none";
+    });
+
+    document.getElementById("eye-btn").addEventListener("click", async () => {
+      showBal = !showBal;
+      if (showBal) await checkPayment(true);
+      renderBal();
+    });
+
+    document.getElementById("manual-check-btn").addEventListener("click", () => checkPayment(true));
+
+    async function checkPayment(fromButton = false) {
+      const uid = userId();
+      if (!uid) {
+        if (fromButton) {
+          setStatus("⚠️ افتح الصفحة من داخل البوت عشان يتقرأ حسابك ويتحقق من الرصيد.", "warn");
+        }
+        return;
+      }
+      if (polling || (document.hidden && !fromButton)) return;
+      polling = true;
+
+      try {
+        const sig = await hmacSha256(`check:${uid}`);
+        const res = await fetch(`${apiBase()}/api/payment/check?user_id=${uid}&sig=${sig}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) {
+          if (fromButton) setStatus(`❌ ${data.error || "تعذر التحقق من الرصيد."}`, "err");
+          return;
+        }
+
+        if (typeof data.balance === "number") balance = data.balance;
+
+        if (data.status === "completed") {
+          activePendingTx = null;
+          setPayButtonLock(false);
+          const isFirstTime = markClaimedOnce(uid, data.tx_id);
+          if (isFirstTime) {
+            const added = Number(data.usd_amount ?? ((data.amount_egp || 0) * EGP_TO_USD)).toFixed(2);
+            showBal = true;
+            document.getElementById("sync-label").innerText = "رصيدك الحالي (تم التحديث)";
+            setStatus(
+              `✅ تم استلام المبلغ وإضافة $${added} لرصيدك (طلب #${data.tx_id}) — اتضاف مرة واحدة فقط.`,
+              "ok",
+              `وصل تحويلك واتضاف +$${added} لرصيدك مرة واحدة فقط.`
+            );
+            renderBal(true);
+          } else if (fromButton) {
+            setStatus(
+              `ℹ️ مفيش رصيد جديد وصل. آخر طلب (#${data.tx_id}) اتضاف بالفعل ولا يمكن تكراره.`,
+              "warn",
+              "مفيش تحويل جديد وصل بعد آخر عملية."
+            );
+            renderBal(false);
+          } else {
+            renderBal(false);
+          }
+        } else if (data.status === "pending") {
+          activePendingTx = data.tx_id;
+          setPayButtonLock(true);
+          setStatus(
+            `⏳ مفيش رصيد وصل لسه لطلب #${data.tx_id}. جاري البحث التلقائي وإشعار الطوارئ شغال.`,
+            "warn",
+            "لسه مفيش رصيد وصل، بتابعلك كل ثانية."
+          );
+          renderBal(false);
+        } else if (data.status === "rejected") {
+          activePendingTx = null;
+          setPayButtonLock(false);
+          if (markClaimedOnce(uid, `rej_${data.tx_id}`) || fromButton) {
+            setStatus(`❌ مفيش رصيد وصل — تم رفض طلب #${data.tx_id}.`, "err", "التحويل اترفض، راجع الرقم والمبلغ.");
+          }
+          renderBal(false);
+        } else {
+          activePendingTx = null;
+          setPayButtonLock(false);
+          if (fromButton) {
+            setStatus(
+              `ℹ️ مفيش رصيد وصل حالياً. رصيدك المسجل: $${Number(balance).toFixed(2)}.`,
+              "warn",
+              "مفيش تحويل جديد وصل لحد دلوقتي."
+            );
+          }
+          renderBal(false);
+        }
+      } catch (_) {
+        if (fromButton) {
+          setStatus("⚠️ تعذر الاتصال بالسيرفر للتحقق من الرصيد. تأكد من رابط الاستضافة والإنترنت.", "err");
+        }
+      } finally {
+        polling = false;
+      }
+    }
+
+    document.getElementById("send-pay-btn").addEventListener("click", async () => {
+      if (submitting || activePendingTx) {
+        setStatus("⏳ عندك طلب شحن بيتفحص بالفعل، استنى نتيجته عشان ميتكررش.", "warn");
+        return;
+      }
+      const uid = userId();
+      const egp = Number((parseFloat(document.getElementById("egp-input").value) || 0).toFixed(2));
+      const phone = document.getElementById("phone-input").value.trim();
+
+      if (!uid) {
+        setStatus("⚠️ افتح الصفحة من زر البوت عشان يتحقق من حسابك.", "warn");
+        return;
+      }
+      if (egp <= 0 || phone.length < 10) {
+        setStatus("❌ أدخل مبلغاً صحيحاً ورقم محفظة لا يقل عن 10 أرقام.", "err");
+        return;
+      }
+
+      submitting = true;
+      setPayButtonLock(true);
+      const usd = Number((egp * EGP_TO_USD).toFixed(2));
+      setStatus("🔎 جاري البحث في قاعدة البيانات عن التحويل...", "warn", "بفحص قاعدة البيانات عن تحويلك دلوقتي.");
+
+      try {
+        const payload = { user_id: uid, amount_egp: egp, usd_amount: usd, fee_usd: 0, sender_phone: phone };
+        const signature = await hmacSha256(canonicalJson(payload));
+        const res = await fetch(`${apiBase()}/api/payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, signature })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          setPayButtonLock(false);
+          setStatus(`❌ ${data.error || "تعذر تسجيل طلب الشحن."}`, "err");
+          return;
+        }
+        await checkPayment(true);
+      } catch (_) {
+        setPayButtonLock(false);
+        setStatus("⚠️ تعذر الاتصال بالسيرفر، اضغط تحقق من وصول الرصيد بعد لحظات.", "err");
+      } finally {
+        submitting = false;
+      }
+    });
+
+    document.getElementById("send-tr-btn").addEventListener("click", async () => {
+      const uid = userId();
+      const toUid = parseInt(document.getElementById("to-input").value, 10);const amt = Number((parseFloat(document.getElementById("usd-input").value) || 0).toFixed(2));
+      if (!uid || !toUid || amt <= 0) {
+        setStatus("❌ أدخل آيدي المستلم ومبلغاً صحيحاً.", "err");
+        return;
+      }
+      try {
+        const payload = { from_user_id: uid, to_user_id: toUid, amount: amt, fee_usd: TRANSFER_FEE_USD };
+        const signature = await hmacSha256(canonicalJson(payload));
+        const res = await fetch(`${apiBase()}/api/transfer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, signature })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          balance = data.new_balance;
+          showBal = true;
+          renderBal(true);
+          setStatus(`✅ تم تحويل $${amt.toFixed(2)} بنجاح (العمولة $0.03).`, "ok");
+        } else {
+          setStatus(`❌ ${data.error || "رصيدك غير كافٍ."}`, "err");
+        }
+      } catch (_) {
+        setStatus("⚠️ تعذر الاتصال بالسيرفر لتنفيذ التحويل.", "err");
+      }
+    });
+
+    checkPayment(false);
+    setInterval(() => checkPayment(false), POLL_MS);
+  </script>
+</body>
+</html>
